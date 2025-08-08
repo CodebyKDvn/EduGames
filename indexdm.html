@@ -1,0 +1,1193 @@
+<!DOCTYPE html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>EduGames - Học Mà Chơi, Chơi Mà Học</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      /* --- CSS CHUNG --- */
+      body {
+        font-family: "Inter", sans-serif;
+        scroll-behavior: smooth;
+      }
+      .nav-link.active {
+        color: #3b82f6;
+        font-weight: 600;
+      }
+      main > section:not(#home) {
+        display: none;
+      }
+      .faq-content {
+        max-height: 0;
+        overflow: hidden;
+        transition: max-height 0.5s ease-in-out;
+      }
+
+      /* --- CSS CHO CHATBOT --- */
+      #chat-widget-button {
+        position: fixed;
+        bottom: 2rem;
+        right: 2rem;
+        background-color: #2563eb;
+        color: white;
+        width: 60px;
+        height: 60px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+        z-index: 999;
+      }
+      #chat-widget-button:hover {
+        transform: scale(1.1);
+        box-shadow: 0 6px 25px rgba(0, 0, 0, 0.3);
+      }
+      #chat-window {
+        position: fixed;
+        bottom: 6.5rem;
+        right: 2rem;
+        width: 370px;
+        height: 500px;
+        background-color: white;
+        border-radius: 1rem;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        transform: scale(0.5);
+        opacity: 0;
+        transform-origin: bottom right;
+        transition: transform 0.3s ease, opacity 0.3s ease;
+        z-index: 1000;
+      }
+      #chat-window.open {
+        transform: scale(1);
+        opacity: 1;
+      }
+      .chat-header {
+        background-color: #2563eb;
+        color: white;
+        padding: 1rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .chat-header h3 {
+        font-weight: 600;
+      }
+      .chat-header button {
+        background: none;
+        border: none;
+        color: white;
+        font-size: 1.5rem;
+        cursor: pointer;
+      }
+      .chat-messages {
+        flex-grow: 1;
+        padding: 1rem;
+        overflow-y: auto;
+        background-color: #f3f4f6;
+      }
+      .message {
+        display: flex;
+        margin-bottom: 1rem;
+        opacity: 0;
+        transform: translateY(20px);
+        animation: fadeIn 0.5s ease forwards;
+      }
+      @keyframes fadeIn {
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+      .message-content {
+        max-width: 80%;
+        padding: 0.75rem 1rem;
+        border-radius: 1rem;
+        white-space: pre-wrap;
+      }
+      .bot-message .message-content {
+        background-color: #e5e7eb;
+        color: #1f2937;
+        border-bottom-left-radius: 0.25rem;
+      }
+      .user-message {
+        justify-content: flex-end;
+      }
+      .user-message .message-content {
+        background-color: #3b82f6;
+        color: white;
+        border-bottom-right-radius: 0.25rem;
+      }
+      .chat-input-area {
+        padding: 1rem;
+        border-top: 1px solid #e5e7eb;
+      }
+      .chat-options {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        align-items: center;
+      }
+      .chat-options button,
+      .payment-link {
+        background-color: white;
+        border: 1px solid #3b82f6;
+        color: #3b82f6;
+        padding: 0.5rem 1rem;
+        border-radius: 9999px;
+        cursor: pointer;
+        transition: background-color 0.2s, color 0.2s;
+        text-decoration: none;
+        display: inline-block;
+        text-align: center;
+      }
+      .chat-options button:hover,
+      .payment-link:hover {
+        background-color: #3b82f6;
+        color: white;
+      }
+      .payment-link.primary {
+        background-color: #2563eb;
+        color: white;
+        border-color: #2563eb;
+        font-weight: 600;
+      }
+      .payment-link.primary:hover {
+        background-color: #1d4ed8;
+      }
+      .chat-input-form {
+        display: flex;
+        gap: 0.5rem;
+      }
+      .chat-input-form input {
+        flex-grow: 1;
+        border: 1px solid #d1d5db;
+        padding: 0.5rem 1rem;
+        border-radius: 9999px;
+        outline: none;
+      }
+      .chat-input-form input:focus {
+        border-color: #3b82f6;
+        box-shadow: 0 0 0 2px #bfdbfe;
+      }
+      .chat-input-form button {
+        background-color: #3b82f6;
+        color: white;
+        border: none;
+        padding: 0.5rem 1rem;
+        border-radius: 9999px;
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body class="bg-gray-50 text-gray-800">
+    <!-- HEADER & NAVIGATION -->
+    <header class="bg-white/80 backdrop-blur-lg shadow-sm sticky top-0 z-50">
+      <nav
+        class="container mx-auto px-6 py-4 flex justify-between items-center"
+      >
+        <a href="#home" class="text-2xl font-bold text-blue-600 nav-link"
+          >EduGames</a
+        >
+        <div class="hidden md:flex items-center space-x-6">
+          <a
+            href="#home"
+            class="nav-link active hover:text-blue-500 transition-colors"
+            >Trang chủ</a
+          >
+          <a
+            href="#about"
+            class="nav-link hover:text-blue-500 transition-colors"
+            >Giới thiệu</a
+          >
+          <a
+            href="#features"
+            class="nav-link hover:text-blue-500 transition-colors"
+            >Tính năng</a
+          >
+          <a
+            href="#pricing"
+            class="nav-link hover:text-blue-500 transition-colors"
+            >Dịch vụ</a
+          >
+          <a href="#demo" class="nav-link hover:text-blue-500 transition-colors"
+            >Chơi thử</a
+          >
+          <a href="#faq" class="nav-link hover:text-blue-500 transition-colors"
+            >FAQ</a
+          >
+          <a
+            href="#contact"
+            class="nav-link hover:text-blue-500 transition-colors"
+            >Liên hệ</a
+          >
+        </div>
+        <a
+          href="#pricing"
+          class="nav-link hidden md:block bg-blue-600 text-white px-5 py-2 rounded-full hover:bg-blue-700 transition-transform hover:scale-105 shadow-lg"
+        >
+          Đặt hàng ngay
+        </a>
+        <button
+          id="mobile-menu-button"
+          class="md:hidden text-gray-700 focus:outline-none"
+        >
+          <svg
+            class="w-6 h-6"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M4 6h16M4 12h16m-7 6h7"
+            ></path>
+          </svg>
+        </button>
+      </nav>
+      <div id="mobile-menu" class="hidden md:hidden bg-white px-6 pb-4">
+        <a href="#home" class="block py-2 nav-link-mobile">Trang chủ</a>
+        <a href="#about" class="block py-2 nav-link-mobile">Giới thiệu</a>
+        <a href="#features" class="block py-2 nav-link-mobile">Tính năng</a>
+        <a href="#pricing" class="block py-2 nav-link-mobile">Dịch vụ</a>
+        <a href="#demo" class="block py-2 nav-link-mobile">Chơi thử</a>
+        <a href="#faq" class="block py-2 nav-link-mobile">FAQ</a>
+        <a href="#contact" class="block py-2 nav-link-mobile">Liên hệ</a>
+        <a
+          href="#pricing"
+          class="nav-link-mobile block mt-4 text-center bg-blue-600 text-white px-5 py-2 rounded-full"
+          >Đặt hàng ngay</a
+        >
+      </div>
+    </header>
+
+    <!-- MAIN CONTENT -->
+    <main class="container mx-auto px-6 py-8 md:py-16">
+      <section id="home">
+        <div class="text-center">
+          <div class="max-w-4xl mx-auto">
+            <h1
+              class="text-4xl md:text-6xl font-extrabold text-gray-900 leading-tight"
+            >
+              <span
+                class="bg-clip-text text-transparent bg-gradient-to-r from-blue-500 to-teal-400"
+                >Học Mà Chơi,</span
+              >
+              Chơi Mà Học.
+            </h1>
+            <p class="mt-6 text-lg md:text-xl text-gray-600">
+              Khám phá thế giới tri thức qua những trò chơi tương tác, hấp dẫn
+              và đầy sáng tạo. Biến mỗi giờ học thành một cuộc phiêu lưu kỳ thú!
+            </p>
+            <a
+              href="#features"
+              class="nav-link mt-10 inline-block bg-blue-600 text-white text-lg font-semibold px-8 py-4 rounded-full hover:bg-blue-700 transition-transform hover:scale-105 shadow-xl"
+            >
+              Bắt đầu Khám Phá
+            </a>
+          </div>
+          <div class="mt-12">
+            <img
+              src="https://placehold.co/1200x600/E0F2FE/3B82F6?text=H%C3%ACnh+%E1%BA%A3nh+Game"
+              alt="Hình ảnh minh họa game"
+              class="rounded-2xl shadow-2xl mx-auto"
+              onerror="this.onerror=null;this.src='https://placehold.co/1200x600';"
+            />
+          </div>
+        </div>
+      </section>
+      <section id="about">
+        <div class="text-center mb-12">
+          <h2 class="text-3xl md:text-4xl font-bold text-gray-900">
+            Về Chúng Tôi
+          </h2>
+          <p class="mt-4 text-lg text-gray-600 max-w-2xl mx-auto">
+            Câu chuyện đằng sau những trò chơi đầy tâm huyết.
+          </p>
+        </div>
+        <div
+          class="flex flex-col md:flex-row items-center gap-12 bg-white p-8 md:p-12 rounded-2xl shadow-lg"
+        >
+          <img
+            src="https://placehold.co/400x400/DBEAFE/3B82F6?text=T%C3%A1c+gi%E1%BA%A3"
+            alt="Tác giả"
+            class="w-48 h-48 rounded-full object-cover shadow-md"
+            onerror="this.onerror=null;this.src='https://placehold.co/400x400';"
+          />
+          <div class="text-left">
+            <h3 class="text-2xl font-semibold mb-4">
+              Xin chào, tôi là Đặng Thành Kim!
+            </h3>
+            <p class="text-gray-600 leading-relaxed mb-4">
+              Là một lập trình viên và cũng là một người yêu game, tôi luôn trăn
+              trở về việc làm thế nào để việc học trở nên thú vị hơn cho trẻ em.
+              Tôi tin rằng trò chơi là công cụ mạnh mẽ nhất để khơi dậy sự tò mò
+              và niềm đam mê học hỏi.
+            </p>
+            <p class="text-gray-600 leading-relaxed">
+              <strong class="text-blue-600">Sứ mệnh của EduGames</strong> là tạo
+              ra một môi trường giáo dục nơi trẻ em có thể tự do khám phá, sáng
+              tạo và phát triển toàn diện các kỹ năng cần thiết cho tương lai,
+              tất cả đều thông qua những trải nghiệm chơi game vui vẻ và ý
+              nghĩa.
+            </p>
+          </div>
+        </div>
+      </section>
+      <section id="features">
+        <div class="text-center mb-12">
+          <h2 class="text-3xl md:text-4xl font-bold text-gray-900">
+            Tính Năng Vượt Trội
+          </h2>
+          <p class="mt-4 text-lg text-gray-600 max-w-2xl mx-auto">
+            Những gì làm nên sự khác biệt của EduGames.
+          </p>
+        </div>
+        <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+          <div
+            class="bg-white p-8 rounded-2xl shadow-lg hover:shadow-xl hover:-translate-y-2 transition-all duration-300"
+          >
+            <div
+              class="bg-blue-100 text-blue-600 w-16 h-16 rounded-full flex items-center justify-center mb-6"
+            >
+              <svg
+                class="w-8 h-8"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"
+                ></path>
+              </svg>
+            </div>
+            <h3 class="text-xl font-bold mb-2">Nội Dung Sáng Tạo</h3>
+            <p class="text-gray-600">
+              Các trò chơi được thiết kế bởi chuyên gia giáo dục, lồng ghép kiến
+              thức một cách tự nhiên và logic.
+            </p>
+          </div>
+          <div
+            class="bg-white p-8 rounded-2xl shadow-lg hover:shadow-xl hover:-translate-y-2 transition-all duration-300"
+          >
+            <div
+              class="bg-green-100 text-green-600 w-16 h-16 rounded-full flex items-center justify-center mb-6"
+            >
+              <svg
+                class="w-8 h-8"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z"
+                ></path>
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M20.488 9H15V3.512A9.025 9.025 0 0120.488 9z"
+                ></path>
+              </svg>
+            </div>
+            <h3 class="text-xl font-bold mb-2">Báo Cáo Tiến Độ</h3>
+            <p class="text-gray-600">
+              Phụ huynh có thể theo dõi tiến trình học tập, điểm mạnh và điểm
+              cần cải thiện của con.
+            </p>
+          </div>
+          <div
+            class="bg-white p-8 rounded-2xl shadow-lg hover:shadow-xl hover:-translate-y-2 transition-all duration-300"
+          >
+            <div
+              class="bg-purple-100 text-purple-600 w-16 h-16 rounded-full flex items-center justify-center mb-6"
+            >
+              <svg
+                class="w-8 h-8"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"
+                ></path>
+              </svg>
+            </div>
+            <h3 class="text-xl font-bold mb-2">Tương Thích Đa Nền Tảng</h3>
+            <p class="text-gray-600">
+              Chơi mọi lúc, mọi nơi trên máy tính, máy tính bảng và điện thoại
+              thông minh.
+            </p>
+          </div>
+        </div>
+      </section>
+      <section id="pricing">
+        <div class="text-center mb-12">
+          <h2 class="text-3xl md:text-4xl font-bold text-gray-900">
+            Dịch Vụ Thiết Kế Bài Giảng
+          </h2>
+          <p class="mt-4 text-lg text-gray-600 max-w-2xl mx-auto">
+            Nhận báo giá và đặt hàng tự động với trợ lý AI của chúng tôi.
+          </p>
+        </div>
+        <div class="grid lg:grid-cols-3 gap-8 max-w-5xl mx-auto">
+          <div
+            class="bg-white p-8 rounded-2xl shadow-lg border-2 border-transparent flex flex-col"
+          >
+            <h3 class="text-2xl font-semibold mb-2">Premium</h3>
+            <p class="text-gray-500 mb-6">Slide trình chiếu chuyên nghiệp</p>
+            <p class="text-4xl font-bold mb-6">
+              Từ 70K<span class="text-lg font-normal text-gray-500">/gói</span>
+            </p>
+            <ul class="space-y-4 text-gray-600 mb-8 flex-grow">
+              <li class="flex items-center">
+                <svg
+                  class="w-5 h-5 text-green-500 mr-2"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M5 13l4 4L19 7"
+                  ></path></svg
+                >Thiết kế theo yêu cầu
+              </li>
+              <li class="flex items-center">
+                <svg
+                  class="w-5 h-5 text-green-500 mr-2"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M5 13l4 4L19 7"
+                  ></path></svg
+                >Bám sát chương trình SGK
+              </li>
+              <li class="flex items-center">
+                <svg
+                  class="w-5 h-5 text-green-500 mr-2"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M5 13l4 4L19 7"
+                  ></path></svg
+                >Giao file PowerPoint
+              </li>
+            </ul>
+            <button
+              data-package="Cơ bản"
+              class="buy-button w-full text-center bg-gray-200 text-gray-800 font-semibold py-3 rounded-lg hover:bg-gray-300 transition-colors"
+            >
+              Nhận báo giá ngay
+            </button>
+          </div>
+          <div
+            class="bg-white p-8 rounded-2xl shadow-2xl border-2 border-blue-500 relative flex flex-col"
+          >
+            <span
+              class="absolute top-0 -translate-y-1/2 bg-blue-500 text-white text-xs font-bold px-3 py-1 rounded-full left-1/2 -translate-x-1/2"
+              >Phổ biến nhất</span
+            >
+            <h3 class="text-2xl font-semibold mb-2">Pro</h3>
+            <p class="text-gray-500 mb-6">Slide + Game tương tác</p>
+            <p class="text-4xl font-bold mb-6">
+              Từ 120K<span class="text-lg font-normal text-gray-500">/gói</span>
+            </p>
+            <ul class="space-y-4 text-gray-600 mb-8 flex-grow">
+              <li class="flex items-center">
+                <svg
+                  class="w-5 h-5 text-green-500 mr-2"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M5 13l4 4L19 7"
+                  ></path></svg
+                ><strong>Tất cả </strong> quyền lợi Gói Premium
+              </li>
+              <li class="flex items-center">
+                <svg
+                  class="w-5 h-5 text-green-500 mr-2"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M5 13l4 4L19 7"
+                  ></path></svg
+                ><strong>2-3 game tương tác</strong>/bài
+              </li>
+              <li class="flex items-center">
+                <svg
+                  class="w-5 h-5 text-green-500 mr-2"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M5 13l4 4L19 7"
+                  ></path></svg
+                >Hỗ trợ kỹ thuật
+              </li>
+            </ul>
+            <button
+              data-package="Chuyên sâu"
+              class="buy-button w-full text-center bg-blue-600 text-white font-semibold py-3 rounded-lg hover:bg-blue-700 transition-colors shadow-md"
+            >
+              Nhận báo giá ngay
+            </button>
+          </div>
+          <div
+            class="bg-white p-8 rounded-2xl shadow-lg border-2 border-transparent flex flex-col"
+          >
+            <h3 class="text-2xl font-semibold mb-2">Ultra</h3>
+            <p class="text-gray-500 mb-6">Cho trung tâm & trường học</p>
+            <p class="text-4xl font-bold mb-6">
+              TỪ 300K<span class="text-lg font-normal text-gray-500">/gói</span>
+            </p>
+            <ul class="space-y-4 text-gray-600 mb-8 flex-grow">
+              <li class="flex items-center">
+                <svg
+                  class="w-5 h-5 text-green-500 mr-2"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M5 13l4 4L19 7"
+                  ></path></svg
+                >Thiết kế trọn gói theo tháng
+              </li>
+              <li class="flex items-center">
+                <svg
+                  class="w-5 h-5 text-green-500 mr-2"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M5 13l4 4L19 7"
+                  ></path></svg
+                >Xây dựng thương hiệu riêng
+              </li>
+              <li class="flex items-center">
+                <svg
+                  class="w-5 h-5 text-green-500 mr-2"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M5 13l4 4L19 7"
+                  ></path></svg
+                >Hỗ trợ ưu tiên 24/7
+              </li>
+            </ul>
+            <button
+              data-package="Doanh nghiệp"
+              class="buy-button w-full text-center bg-gray-200 text-gray-800 font-semibold py-3 rounded-lg hover:bg-gray-300 transition-colors"
+            >
+              Nhận báo giá ngay
+            </button>
+          </div>
+        </div>
+      </section>
+      <section id="demo">
+        <div class="text-center mb-12">
+          <h2 class="text-3xl md:text-4xl font-bold text-gray-900">
+            Trải Nghiệm Miễn Phí
+          </h2>
+          <p class="mt-4 text-lg text-gray-600 max-w-2xl mx-auto">
+            Chơi thử một trong những game của chúng tôi ngay bây giờ!
+          </p>
+        </div>
+        <div
+          id="game-container"
+          class="w-full max-w-4xl mx-auto aspect-video bg-gray-900 rounded-2xl shadow-2xl flex flex-col items-center justify-center text-white p-8"
+        >
+          <h3 id="game-title" class="text-2xl font-bold mb-4">
+            Game: Click Siêu Tốc
+          </h3>
+          <p id="game-instruction" class="mb-6">
+            Nhấn vào nút càng nhanh càng tốt trong 10 giây!
+          </p>
+          <p id="game-timer" class="text-4xl font-mono mb-6">10</p>
+          <p id="game-score" class="text-xl mb-6">Điểm: 0</p>
+          <button
+            id="game-start-button"
+            class="bg-blue-500 px-8 py-3 rounded-lg text-lg font-semibold hover:bg-blue-600 transition-colors"
+          >
+            Bắt đầu
+          </button>
+          <button
+            id="game-click-button"
+            class="hidden bg-green-500 w-32 h-32 rounded-full text-2xl font-bold hover:bg-green-600 transition-transform transform active:scale-95"
+          >
+            Click!
+          </button>
+        </div>
+      </section>
+      <section id="faq">
+        <div class="text-center mb-12">
+          <h2 class="text-3xl md:text-4xl font-bold text-gray-900">
+            Câu Hỏi Thường Gặp
+          </h2>
+          <p class="mt-4 text-lg text-gray-600 max-w-2xl mx-auto">
+            Giải đáp những thắc mắc phổ biến nhất.
+          </p>
+        </div>
+        <div class="max-w-3xl mx-auto space-y-4">
+          <div class="bg-white rounded-lg shadow-md faq-item">
+            <button
+              class="w-full flex justify-between items-center p-6 text-left font-semibold text-lg focus:outline-none"
+            >
+              <span>Game có phù hợp với lứa tuổi nào?</span>
+              <svg
+                class="w-6 h-6 transform transition-transform"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M19 9l-7 7-7-7"
+                ></path>
+              </svg>
+            </button>
+            <div class="faq-content px-6 pb-6 text-gray-600">
+              <p>
+                Các trò chơi của chúng tôi được thiết kế cho nhiều độ tuổi, chủ
+                yếu từ 6 đến 12 tuổi. Mỗi trò chơi đều có ghi rõ độ tuổi khuyến
+                nghị để phụ huynh dễ dàng lựa chọn.
+              </p>
+            </div>
+          </div>
+          <div class="bg-white rounded-lg shadow-md faq-item">
+            <button
+              class="w-full flex justify-between items-center p-6 text-left font-semibold text-lg focus:outline-none"
+            >
+              <span>Hình thức thanh toán được chấp nhận là gì?</span>
+              <svg
+                class="w-6 h-6 transform transition-transform"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M19 9l-7 7-7-7"
+                ></path>
+              </svg>
+            </button>
+            <div class="faq-content px-6 pb-6 text-gray-600">
+              <p>
+                Chúng tôi chấp nhận thanh toán an toàn và uy tín qua cổng thanh
+                toán quốc tế PayPal. Bạn có thể sử dụng thẻ Tín dụng/Ghi nợ hoặc
+                số dư PayPal để giao dịch.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section id="contact">
+        <div class="text-center mb-12">
+          <h2 class="text-3xl md:text-4xl font-bold text-gray-900">
+            Liên Hệ Với Chúng Tôi
+          </h2>
+          <p class="mt-4 text-lg text-gray-600 max-w-2xl mx-auto">
+            Nếu bạn có câu hỏi khác, đừng ngần ngại gửi tin nhắn cho chúng tôi.
+          </p>
+        </div>
+        <div class="max-w-3xl mx-auto bg-white p-8 rounded-2xl shadow-lg">
+          <form
+            id="contact-form"
+            action="https://formspree.io/f/xqalynkj"
+            method="POST"
+          >
+            <div class="mb-6">
+              <label for="name" class="block text-gray-700 font-semibold mb-2"
+                >Họ và Tên</label
+              >
+              <input
+                type="text"
+                id="name"
+                name="name"
+                class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                required
+              />
+            </div>
+            <div class="mb-6">
+              <label for="email" class="block text-gray-700 font-semibold mb-2"
+                >Email</label
+              >
+              <input
+                type="email"
+                id="email"
+                name="email"
+                class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                required
+              />
+            </div>
+            <div class="mb-6">
+              <label
+                for="message"
+                class="block text-gray-700 font-semibold mb-2"
+                >Nội dung</label
+              >
+              <textarea
+                id="message"
+                name="message"
+                rows="5"
+                class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                required
+              ></textarea>
+            </div>
+            <div class="text-center">
+              <button
+                type="submit"
+                class="bg-blue-600 text-white text-lg font-semibold px-8 py-3 rounded-full hover:bg-blue-700 transition-transform hover:scale-105 shadow-lg"
+              >
+                Gửi Tin Nhắn
+              </button>
+            </div>
+          </form>
+          <div id="form-status" class="mt-6 text-center"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="bg-gray-800 text-white">
+      <div class="container mx-auto px-6 py-8 text-center">
+        <p class="text-gray-300">
+          &copy; 2025 Được vận hành và phát triển bởi Đặng Thành Kim. Tất cả
+          quyền được bảo lưu.
+        </p>
+      </div>
+    </footer>
+
+    <!-- HTML CỦA CHATBOT -->
+    <div id="chat-widget-button">
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        class="h-8 w-8"
+        viewBox="0 0 20 20"
+        fill="currentColor"
+      >
+        <path
+          fill-rule="evenodd"
+          d="M18 10c0 3.866-3.582 7-8 7a8.839 8.839 0 01-4.082-.978L4 17.632V13.5A8.003 8.003 0 012 10c0-3.866 3.582-7 8-7s8 3.134 8 7zM4.415 14.158L5.762 13.1A6.003 6.003 0 004 10c0-2.667 2.686-5 6-5s6 2.333 6 5-2.686 5-6 5c-.478 0-.947-.05-1.402-.142L4.415 14.158z"
+          clip-rule="evenodd"
+        />
+      </svg>
+    </div>
+    <div id="chat-window" class="hidden">
+      <div class="chat-header">
+        <div>
+          <h3>Trợ lý Thiết kế AI</h3>
+          <p class="text-xs opacity-80">Online</p>
+        </div>
+        <button id="close-chat-button">&times;</button>
+      </div>
+      <div class="chat-messages" id="chat-messages"></div>
+      <div class="chat-input-area" id="chat-input-area"></div>
+    </div>
+
+    <script>
+      document.addEventListener("DOMContentLoaded", () => {
+        // --- CẤU HÌNH ---
+        // !!! QUAN TRỌNG: THAY THẾ BẰNG EMAIL PAYPAL HOẶC PAYPAL.ME CỦA BẠN !!!
+        const PAYPAL_IDENTIFIER = "your-paypal-email@example.com"; // Ví dụ: 'thanhkim.dang@email.com' hoặc 'thanhkimdang' nếu dùng paypal.me
+
+        // --- BIẾN TOÀN CỤC ---
+        let requestInfo = {};
+        let currentNodeKey = "";
+
+        // --- LẤY CÁC THÀNH PHẦN DOM ---
+        const mainNavLinks = document.querySelectorAll(".nav-link");
+        const mobileNavLinks = document.querySelectorAll(".nav-link-mobile");
+        const sections = document.querySelectorAll("main > section");
+        const headerNavLinks = document.querySelectorAll("header .nav-link");
+        const chatWidgetButton = document.getElementById("chat-widget-button");
+        const chatWindow = document.getElementById("chat-window");
+        const closeChatButton = document.getElementById("close-chat-button");
+        const messagesContainer = document.getElementById("chat-messages");
+        const inputArea = document.getElementById("chat-input-area");
+        const buyButtons = document.querySelectorAll(".buy-button");
+        const contactForm = document.getElementById("contact-form");
+        const formStatus = document.getElementById("form-status");
+
+        // --- LOGIC TRANG WEB CHÍNH ---
+        function showSection(sectionId) {
+          if (!sectionId || !sectionId.startsWith("#")) return;
+          sections.forEach((section) => {
+            section.style.display =
+              "#" + section.id === sectionId ? "block" : "none";
+          });
+          headerNavLinks.forEach((link) => {
+            link.classList.toggle(
+              "active",
+              link.getAttribute("href") === sectionId
+            );
+          });
+          document.getElementById("mobile-menu").classList.add("hidden");
+        }
+
+        function handleNavClick(event) {
+          const sectionId = event.currentTarget.getAttribute("href");
+          if (!sectionId.startsWith("#")) return;
+          event.preventDefault();
+          showSection(sectionId);
+          window.scrollTo({
+            top: document.querySelector("header").offsetHeight,
+            behavior: "smooth",
+          });
+        }
+
+        mainNavLinks.forEach((link) =>
+          link.addEventListener("click", handleNavClick)
+        );
+        mobileNavLinks.forEach((link) =>
+          link.addEventListener("click", handleNavClick)
+        );
+        document
+          .getElementById("mobile-menu-button")
+          .addEventListener("click", () => {
+            document.getElementById("mobile-menu").classList.toggle("hidden");
+          });
+        showSection("#home");
+
+        // --- LOGIC FAQ ---
+        const faqItems = document.querySelectorAll(".faq-item");
+        faqItems.forEach((item) => {
+          const button = item.querySelector("button");
+          const content = item.querySelector(".faq-content");
+          const icon = button.querySelector("svg");
+          button.addEventListener("click", () => {
+            const isExpanded =
+              content.style.maxHeight && content.style.maxHeight !== "0px";
+            faqItems.forEach((otherItem) => {
+              if (otherItem !== item) {
+                otherItem.querySelector(".faq-content").style.maxHeight = "0px";
+                otherItem.querySelector("svg").style.transform = "rotate(0deg)";
+              }
+            });
+            if (isExpanded) {
+              content.style.maxHeight = "0px";
+              icon.style.transform = "rotate(0deg)";
+            } else {
+              content.style.maxHeight = content.scrollHeight + "px";
+              icon.style.transform = "rotate(180deg)";
+            }
+          });
+        });
+
+        // --- LOGIC DEMO GAME ---
+        const startButton = document.getElementById("game-start-button");
+        const clickButton = document.getElementById("game-click-button");
+        const timerDisplay = document.getElementById("game-timer");
+        const scoreDisplay = document.getElementById("game-score");
+        let score = 0,
+          timeLeft = 10,
+          gameInterval;
+
+        function startGame() {
+          score = 0;
+          timeLeft = 10;
+          scoreDisplay.textContent = "Điểm: 0";
+          timerDisplay.textContent = timeLeft;
+          startButton.classList.add("hidden");
+          clickButton.classList.remove("hidden");
+          clickButton.disabled = false;
+          gameInterval = setInterval(() => {
+            timeLeft--;
+            timerDisplay.textContent = timeLeft;
+            if (timeLeft <= 0) endGame();
+          }, 1000);
+        }
+
+        function endGame() {
+          clearInterval(gameInterval);
+          clickButton.disabled = true;
+          startButton.textContent = "Chơi Lại";
+          startButton.classList.remove("hidden");
+          clickButton.classList.add("hidden");
+        }
+        startButton.addEventListener("click", startGame);
+        clickButton.addEventListener("click", () => {
+          if (timeLeft > 0) score++;
+          scoreDisplay.textContent = `Điểm: ${score}`;
+        });
+
+        // --- LOGIC CONTACT FORM ---
+        contactForm.addEventListener("submit", function (e) {
+          e.preventDefault();
+          formStatus.textContent = "Đang gửi...";
+          const formData = new FormData(contactForm);
+          fetch(contactForm.action, {
+            method: "POST",
+            body: formData,
+            headers: { Accept: "application/json" },
+          })
+            .then((response) => {
+              if (response.ok) {
+                formStatus.textContent =
+                  "Cảm ơn bạn đã liên hệ! Chúng tôi sẽ phản hồi sớm.";
+                contactForm.reset();
+              } else {
+                formStatus.textContent = "Đã có lỗi xảy ra. Vui lòng thử lại.";
+              }
+            })
+            .catch(() => {
+              formStatus.textContent = "Lỗi mạng, không thể gửi tin nhắn.";
+            });
+        });
+
+        // --- LOGIC CHATBOT ---
+        function addMessage(sender, text) {
+          const messageDiv = document.createElement("div");
+          messageDiv.className = `message ${sender}-message`;
+          const contentDiv = document.createElement("div");
+          contentDiv.className = "message-content";
+          contentDiv.textContent = text;
+          messageDiv.appendChild(contentDiv);
+          messagesContainer.appendChild(messageDiv);
+          messagesContainer.scrollTop = messagesContainer.scrollHeight;
+        }
+
+        function showOptions(options) {
+          inputArea.innerHTML = "";
+          const optionsDiv = document.createElement("div");
+          optionsDiv.className = "chat-options";
+          options.forEach((option) => {
+            const button = document.createElement("button");
+            button.textContent = option.text;
+            button.dataset.next = option.next;
+            button.addEventListener("click", handleOptionClick);
+            optionsDiv.appendChild(button);
+          });
+          inputArea.appendChild(optionsDiv);
+        }
+
+        function handleOptionClick(event) {
+          const userChoiceText = event.target.textContent;
+          const nextNode = event.target.dataset.next;
+          addMessage("user", userChoiceText);
+          inputArea.innerHTML = "";
+          setTimeout(() => conversationFlow(nextNode), 800);
+        }
+
+        function showTextInput(nextNode, placeholder, inputName) {
+          inputArea.innerHTML = "";
+          const form = document.createElement("form");
+          form.className = "chat-input-form";
+          form.innerHTML = `<input type="text" placeholder="${placeholder}" required><button type="submit">Gửi</button>`;
+          form.addEventListener("submit", (e) =>
+            handleTextInputSubmit(e, nextNode, inputName)
+          );
+          inputArea.appendChild(form);
+          form.querySelector("input").focus();
+        }
+
+        function handleTextInputSubmit(event, nextNode, inputName) {
+          event.preventDefault();
+          const text = event.target.querySelector("input").value;
+          addMessage("user", text);
+          if (inputName) {
+            requestInfo[inputName] = text;
+          }
+          inputArea.innerHTML = "";
+          setTimeout(() => conversationFlow(nextNode), 800);
+        }
+
+        const conversation = {
+          start_with_package: {
+            bot: (payload) =>
+              `Chào bạn! Rất vui được tư vấn về gói "${payload.packageName}". Để tôi có thể báo giá chính xác, chúng ta hãy cùng làm rõ yêu cầu nhé.`,
+            action: () => setTimeout(() => conversationFlow("get_topic"), 1000),
+          },
+          get_topic: {
+            bot: "Đầu tiên, cho tôi biết chủ đề bài giảng thầy/cô muốn tạo là gì ạ?",
+            action: () =>
+              showTextInput("get_details", "Nhập chủ đề...", "topic"),
+          },
+          get_details: {
+            bot: "Cảm ơn ạ. Thầy/cô có yêu cầu đặc biệt nào khác không? (Ví dụ: cần có 2 game tương tác, làm trong 10 slide...)",
+            action: () =>
+              showTextInput(
+                "calculate_price",
+                "Nhập yêu cầu khác...",
+                "details"
+              ),
+          },
+          calculate_price: {
+            bot: "Cảm ơn thầy/cô. Dựa trên yêu cầu, trợ lý AI ước tính chi phí cho dự án này như sau:",
+            action: () => {
+              let price = 500000;
+              if (requestInfo.package === "Chuyên sâu") price = 1500000;
+              if (
+                requestInfo.details &&
+                requestInfo.details.toLowerCase().includes("game")
+              )
+                price += 500000;
+              requestInfo.price = price;
+
+              setTimeout(() => {
+                addMessage(
+                  "bot",
+                  `Chi phí ước tính: ${new Intl.NumberFormat("vi-VN").format(
+                    price
+                  )} VNĐ.`
+                );
+                conversationFlow("present_payment");
+              }, 1500);
+            },
+          },
+          present_payment: {
+            bot: "Để xác nhận đơn hàng, thầy/cô vui lòng nhấn vào liên kết bên dưới để tiến hành thanh toán an toàn qua cổng PayPal. Xin lưu ý rằng số tiền sẽ được quy đổi sang USD.",
+            action: () => {
+              inputArea.innerHTML = "";
+
+              const exchangeRate = 25400; // Tỷ giá USD/VND (bạn nên cập nhật định kỳ)
+              const priceUSD = (requestInfo.price / exchangeRate).toFixed(2);
+              const itemName = encodeURIComponent(
+                `Thanh toán dịch vụ thiết kế bài giảng: ${requestInfo.topic}`
+              );
+
+              // Tạo link thanh toán PayPal
+              const paymentUrl = `https://www.paypal.com/cgi-bin/webscr?cmd=_xclick&business=${PAYPAL_IDENTIFIER}&item_name=${itemName}&amount=${priceUSD}&currency_code=USD`;
+
+              const paymentLink = document.createElement("a");
+              paymentLink.href = paymentUrl;
+              paymentLink.target = "_blank";
+              paymentLink.rel = "noopener noreferrer";
+              paymentLink.className = "payment-link primary";
+              paymentLink.textContent = `Thanh toán ${priceUSD} USD qua PayPal`;
+
+              const restartButton = document.createElement("button");
+              restartButton.textContent = "Tạo yêu cầu khác";
+              restartButton.dataset.next = "start_with_package";
+              restartButton.addEventListener("click", handleOptionClick);
+
+              const optionsDiv = document.createElement("div");
+              optionsDiv.className = "chat-options";
+              optionsDiv.appendChild(paymentLink);
+              optionsDiv.appendChild(restartButton);
+
+              inputArea.appendChild(optionsDiv);
+            },
+          },
+        };
+
+        function conversationFlow(nodeKey, payload = {}) {
+          currentNodeKey = nodeKey;
+          const node = conversation[nodeKey];
+          if (!node) return;
+          if (node.bot) {
+            const botMessage =
+              typeof node.bot === "function" ? node.bot(payload) : node.bot;
+            addMessage("bot", botMessage);
+          }
+          if (node.options) setTimeout(() => showOptions(node.options), 1000);
+          if (node.action) setTimeout(() => node.action(), 1000);
+        }
+
+        function startConversation(
+          startNode = "start_with_package",
+          payload = {}
+        ) {
+          requestInfo = { package: payload.packageName || "Chung" };
+          messagesContainer.innerHTML = "";
+          conversationFlow(startNode, payload);
+        }
+
+        // --- GẮN SỰ KIỆN ---
+        buyButtons.forEach((button) => {
+          button.addEventListener("click", (e) => {
+            const packageName = e.currentTarget.dataset.package;
+            chatWindow.classList.add("open");
+            chatWindow.classList.remove("hidden");
+            startConversation("start_with_package", {
+              packageName: packageName,
+            });
+          });
+        });
+
+        chatWidgetButton.addEventListener("click", () => {
+          chatWindow.classList.toggle("open");
+          chatWindow.classList.toggle("hidden");
+          if (
+            chatWindow.classList.contains("open") &&
+            messagesContainer.children.length === 0
+          ) {
+            startConversation("start_with_package", { packageName: "Chung" });
+          }
+        });
+
+        closeChatButton.addEventListener("click", () => {
+          chatWindow.classList.remove("open");
+          setTimeout(() => chatWindow.classList.add("hidden"), 300);
+        });
+      });
+    </script>
+  </body>
+</html>

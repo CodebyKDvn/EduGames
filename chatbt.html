@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Chatbot Widget with Gemini</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      body {
+        font-family: "Inter", sans-serif;
+      }
+      #chat-widget-button {
+        position: fixed;
+        bottom: 2rem;
+        right: 2rem;
+        background-color: #2563eb;
+        color: white;
+        width: 60px;
+        height: 60px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+        z-index: 999;
+      }
+      #chat-widget-button:hover {
+        transform: scale(1.1);
+        box-shadow: 0 6px 25px rgba(0, 0, 0, 0.3);
+      }
+      #chat-window {
+        position: fixed;
+        bottom: 6.5rem;
+        right: 2rem;
+        width: 370px;
+        height: 500px;
+        background-color: white;
+        border-radius: 1rem;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        transform: scale(0.5);
+        opacity: 0;
+        transform-origin: bottom right;
+        transition: transform 0.3s ease, opacity 0.3s ease;
+        z-index: 1000;
+      }
+      #chat-window.open {
+        transform: scale(1);
+        opacity: 1;
+      }
+      .chat-header {
+        background-color: #2563eb;
+        color: white;
+        padding: 1rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .chat-header h3 {
+        font-weight: 600;
+      }
+      .chat-header button {
+        background: none;
+        border: none;
+        color: white;
+        font-size: 1.5rem;
+        cursor: pointer;
+      }
+      .chat-messages {
+        flex-grow: 1;
+        padding: 1rem;
+        overflow-y: auto;
+        background-color: #f3f4f6;
+      }
+      .message {
+        display: flex;
+        margin-bottom: 1rem;
+        opacity: 0;
+        transform: translateY(20px);
+        animation: fadeIn 0.5s ease forwards;
+      }
+      @keyframes fadeIn {
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+      .message-content {
+        max-width: 80%;
+        padding: 0.75rem 1rem;
+        border-radius: 1rem;
+        white-space: pre-wrap;
+      }
+      .bot-message .message-content {
+        background-color: #e5e7eb;
+        color: #1f2937;
+        border-bottom-left-radius: 0.25rem;
+      }
+      .user-message {
+        justify-content: flex-end;
+      }
+      .user-message .message-content {
+        background-color: #3b82f6;
+        color: white;
+        border-bottom-right-radius: 0.25rem;
+      }
+      .chat-input-area {
+        padding: 1rem;
+        border-top: 1px solid #e5e7eb;
+      }
+      .chat-options {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+      }
+      .chat-options button {
+        background-color: white;
+        border: 1px solid #3b82f6;
+        color: #3b82f6;
+        padding: 0.5rem 1rem;
+        border-radius: 9999px;
+        cursor: pointer;
+        transition: background-color 0.2s, color 0.2s;
+      }
+      .chat-options button:hover {
+        background-color: #3b82f6;
+        color: white;
+      }
+      .chat-input-form {
+        display: flex;
+        gap: 0.5rem;
+      }
+      .chat-input-form input {
+        flex-grow: 1;
+        border: 1px solid #d1d5db;
+        padding: 0.5rem 1rem;
+        border-radius: 9999px;
+        outline: none;
+      }
+      .chat-input-form input:focus {
+        border-color: #3b82f6;
+        box-shadow: 0 0 0 2px #bfdbfe;
+      }
+      .chat-input-form button {
+        background-color: #3b82f6;
+        color: white;
+        border: none;
+        padding: 0.5rem 1rem;
+        border-radius: 9999px;
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body class="bg-gray-200 p-8">
+    <h1 class="text-2xl font-bold mb-4">Trang web của bạn</h1>
+    <p>Nút chatbot sẽ xuất hiện ở góc dưới bên phải màn hình.</p>
+
+    <form
+      id="hidden-request-form"
+      action="https://formspree.io/f/xqalynkj"
+      method="POST"
+      class="hidden"
+    >
+      <input type="text" name="chủ đề" />
+      <input type="text" name="phong cách" />
+      <input type="text" name="yêu cầu chi tiết" />
+      <input type="email" name="email khách hàng" />
+      <textarea name="tóm tắt từ AI"></textarea>
+    </form>
+
+    <div id="chat-widget-button">
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        class="h-8 w-8"
+        viewBox="0 0 20 20"
+        fill="currentColor"
+      >
+        <path
+          fill-rule="evenodd"
+          d="M18 10c0 3.866-3.582 7-8 7a8.839 8.839 0 01-4.082-.978L4 17.632V13.5A8.003 8.003 0 012 10c0-3.866 3.582-7 8-7s8 3.134 8 7zM4.415 14.158L5.762 13.1A6.003 6.003 0 004 10c0-2.667 2.686-5 6-5s6 2.333 6 5-2.686 5-6 5c-.478 0-.947-.05-1.402-.142L4.415 14.158z"
+          clip-rule="evenodd"
+        />
+      </svg>
+    </div>
+
+    <div id="chat-window" class="hidden">
+      <div class="chat-header">
+        <div>
+          <h3>Trợ lý Thiết kế AI</h3>
+          <p class="text-xs opacity-80">Online</p>
+        </div>
+        <button id="close-chat-button">&times;</button>
+      </div>
+      <div class="chat-messages" id="chat-messages"></div>
+      <div class="chat-input-area" id="chat-input-area"></div>
+    </div>
+
+    <script>
+      document.addEventListener("DOMContentLoaded", () => {
+        const chatWidgetButton = document.getElementById("chat-widget-button");
+        const chatWindow = document.getElementById("chat-window");
+        const closeChatButton = document.getElementById("close-chat-button");
+        const messagesContainer = document.getElementById("chat-messages");
+        const inputArea = document.getElementById("chat-input-area");
+        const hiddenForm = document.getElementById("hidden-request-form");
+
+        const BACKEND_URL = "http://127.0.0.1:5000"; // ĐÂY LÀ ĐỊA CHỈ CỦA MÁY CHỦ BACKEND
+
+        // --- Các hàm cơ bản ---
+        function addMessage(sender, text) {
+          const messageDiv = document.createElement("div");
+          messageDiv.className = `message ${sender}-message`;
+          const contentDiv = document.createElement("div");
+          contentDiv.className = "message-content";
+          contentDiv.textContent = text;
+          messageDiv.appendChild(contentDiv);
+          messagesContainer.appendChild(messageDiv);
+          messagesContainer.scrollTop = messagesContainer.scrollHeight;
+        }
+
+        function showOptions(options) {
+          inputArea.innerHTML = "";
+          const optionsDiv = document.createElement("div");
+          optionsDiv.className = "chat-options";
+          options.forEach((option) => {
+            const button = document.createElement("button");
+            button.textContent = option.text;
+            button.dataset.next = option.next;
+            button.dataset.value = option.value || option.text;
+            button.addEventListener("click", handleOptionClick);
+            optionsDiv.appendChild(button);
+          });
+          inputArea.appendChild(optionsDiv);
+        }
+
+        function handleOptionClick(event) {
+          const userChoiceText = event.target.textContent;
+          const nextNode = event.target.dataset.next;
+          const value = event.target.dataset.value;
+
+          addMessage("user", userChoiceText);
+
+          if (currentNodeKey === "get_style") {
+            hiddenForm.elements["phong cách"].value = value;
+          }
+
+          inputArea.innerHTML = "";
+          setTimeout(() => conversationFlow(nextNode), 800);
+        }
+
+        function showTextInput(nextNode, placeholder, inputName) {
+          inputArea.innerHTML = "";
+          const form = document.createElement("form");
+          form.className = "chat-input-form";
+          form.innerHTML = `
+                    <input type="text" placeholder="${placeholder}" required>
+                    <button type="submit">Gửi</button>
+                `;
+          form.addEventListener("submit", (e) =>
+            handleTextInputSubmit(e, nextNode, inputName)
+          );
+          inputArea.appendChild(form);
+          form.querySelector("input").focus();
+        }
+
+        function handleTextInputSubmit(event, nextNode, inputName) {
+          event.preventDefault();
+          const text = event.target.querySelector("input").value;
+          addMessage("user", text);
+
+          if (inputName) {
+            hiddenForm.elements[inputName].value = text;
+          }
+
+          inputArea.innerHTML = "";
+          setTimeout(() => conversationFlow(nextNode), 800);
+        }
+
+        async function submitRequestForm() {
+          const formData = new FormData(hiddenForm);
+          try {
+            const response = await fetch(hiddenForm.action, {
+              method: "POST",
+              body: formData,
+              headers: { Accept: "application/json" },
+            });
+            if (!response.ok) {
+              throw new Error("Network response was not ok.");
+            }
+          } catch (error) {
+            console.error(
+              "There was a problem with the form submission:",
+              error
+            );
+          }
+        }
+
+        // --- Logic tích hợp AI ---
+        async function getGeminiSummary() {
+          addMessage(
+            "bot",
+            "Cảm ơn bạn. Vui lòng đợi một chút để trợ lý AI tóm tắt lại yêu cầu của bạn..."
+          );
+          inputArea.innerHTML = ""; // Xóa các nút
+
+          const requestData = {
+            topic: hiddenForm.elements["chủ đề"].value,
+            style: hiddenForm.elements["phong cách"].value,
+            details: hiddenForm.elements["yêu cầu chi tiết"].value,
+          };
+
+          try {
+            const response = await fetch(`${BACKEND_URL}/summarize`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(requestData),
+            });
+
+            if (!response.ok) {
+              throw new Error("Lỗi khi kết nối với máy chủ AI.");
+            }
+
+            const data = await response.json();
+            const summary = data.summary;
+
+            hiddenForm.elements["tóm tắt từ AI"].value = summary;
+            conversationFlow("confirm_summary", { summary: summary });
+          } catch (error) {
+            console.error("Lỗi:", error);
+            addMessage(
+              "bot",
+              "Xin lỗi, đã có lỗi xảy ra khi tóm tắt yêu cầu. Có thể do máy chủ Backend chưa được bật. Vui lòng thử lại sau."
+            );
+            setTimeout(() => conversationFlow("start"), 2000); // Quay về bước đầu
+          }
+        }
+
+        // --- Kịch bản và Luồng trò chuyện ---
+        let currentNodeKey = "";
+        const conversation = {
+          start: {
+            bot: "Chào bạn! Tôi là trợ lý AI của EduGames. Tôi có thể giúp bạn tạo một bài giảng theo yêu cầu. Bạn muốn bắt đầu chứ?",
+            options: [{ text: "Bắt đầu ngay!", next: "get_topic" }],
+          },
+          get_topic: {
+            bot: "Tuyệt vời! Đầu tiên, cho tôi biết chủ đề bài giảng thầy/cô muốn tạo là gì ạ? (Ví dụ: Phép cộng trong phạm vi 10, Động vật trong rừng...)",
+            action: () =>
+              showTextInput("get_style", "Nhập chủ đề...", "chủ đề"),
+          },
+          get_style: {
+            bot: "Cảm ơn ạ. Thầy/cô thích phong cách thiết kế nào cho bài giảng của mình?",
+            options: [
+              { text: "Vui nhộn & Màu sắc", next: "get_details" },
+              { text: "Hiện đại & Tối giản", next: "get_details" },
+              { text: "Thân thiện & Dễ thương", next: "get_details" },
+            ],
+          },
+          get_details: {
+            bot: "Đã ghi nhận. Thầy/cô có yêu cầu đặc biệt nào khác không? (Ví dụ: cần có 2 game tương tác, làm trong 10 slide...)",
+            action: () =>
+              showTextInput(
+                "get_summary",
+                "Nhập yêu cầu khác...",
+                "yêu cầu chi tiết"
+              ),
+          },
+          get_summary: {
+            action: getGeminiSummary,
+          },
+          confirm_summary: {
+            bot: (payload) =>
+              `Dựa trên thông tin bạn cung cấp, AI đã tóm tắt yêu cầu như sau:\n\n"${payload.summary}"\n\nThông tin này đã chính xác chưa ạ?`,
+            options: [
+              { text: "Chính xác, tiếp tục", next: "get_email" },
+              { text: "Chưa đúng, làm lại", next: "start" },
+            ],
+          },
+          get_email: {
+            bot: "Hoàn hảo! Cuối cùng, thầy/cô vui lòng nhập email để tôi gửi bản tóm tắt yêu cầu này cho đội ngũ thiết kế nhé.",
+            action: () =>
+              showTextInput("end", "Nhập email của bạn...", "email khách hàng"),
+          },
+          end: {
+            bot: "Cảm ơn thầy/cô! Yêu cầu đã được gửi thành công. Chúng tôi sẽ xem xét và liên hệ lại với thầy/cô qua email trong thời gian sớm nhất để báo giá và tư vấn chi tiết.",
+            action: async () => {
+              await submitRequestForm();
+              setTimeout(
+                () => showOptions([{ text: "Tạo yêu cầu mới", next: "start" }]),
+                2000
+              );
+            },
+          },
+        };
+
+        function conversationFlow(nodeKey, payload = {}) {
+          currentNodeKey = nodeKey;
+          const node = conversation[nodeKey];
+          if (!node) return;
+
+          if (node.bot) {
+            const botMessage =
+              typeof node.bot === "function" ? node.bot(payload) : node.bot;
+            addMessage("bot", botMessage);
+          }
+
+          if (node.options) {
+            setTimeout(() => showOptions(node.options), 1000);
+          }
+
+          if (node.action) {
+            setTimeout(() => node.action(), 1000);
+          }
+        }
+
+        function startConversation() {
+          hiddenForm.reset();
+          messagesContainer.innerHTML = "";
+          conversationFlow("start");
+        }
+
+        // --- Gắn sự kiện ---
+        chatWidgetButton.addEventListener("click", () => {
+          chatWindow.classList.toggle("open");
+          chatWindow.classList.toggle("hidden");
+          if (
+            chatWindow.classList.contains("open") &&
+            messagesContainer.children.length === 0
+          ) {
+            startConversation();
+          }
+        });
+        closeChatButton.addEventListener("click", () => {
+          chatWindow.classList.remove("open");
+          setTimeout(() => chatWindow.classList.add("hidden"), 300);
+        });
+      });
+    </script>
+  </body>
+</html>
